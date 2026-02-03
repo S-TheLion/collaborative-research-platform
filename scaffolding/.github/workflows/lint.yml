@@ -1,0 +1,45 @@
+name: Lint and Validate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Check Markdown formatting
+      run: |
+        # Install markdown lint tool
+        npm install -g markdownlint-cli
+        
+        # Run markdown lint on docs directory
+        markdownlint docs/**/*.md --ignore node_modules
+        
+    - name: Check for broken links
+      run: |
+        # Install link checking tool
+        npm install -g markdown-link-check
+        
+        # Check links in all markdown files
+        find docs -name "*.md" -exec markdown-link-check {} \;
+    
+    - name: Validate content structure
+      run: |
+        # Run custom validation script
+        python3 scripts/validate.py
